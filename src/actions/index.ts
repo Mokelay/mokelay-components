@@ -18,6 +18,7 @@ export {
 } from '@/actions/normalizer';
 export { resolveActionTemplates } from '@/actions/template';
 export { runActionGraph } from '@/actions/runner';
+export { actionDefinitions, getActionDefinition, type ActionDefinition, type ActionInputDefinition } from './metadata';
 export { controllerActionDefinitions } from '@/actions/controllers';
 export {
   showActionPageDialog,

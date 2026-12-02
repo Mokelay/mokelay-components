@@ -81,6 +81,7 @@ function getDatasourceConfigSignature(value: MDatasourceApiObject | undefined) {
 </script>
 
 <script setup lang="ts">
+import { methodArguments } from '@/runtime/methodArguments';
 import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { getInlineRuntimeComponentDefinition } from '@/blocks/inlineRuntimeComponents';
 import { useI18n } from '@/i18n';
@@ -261,7 +262,9 @@ function getInvocationArgs(value: unknown) {
 }
 
 function normalizeSearchObject(value: unknown) {
-  const rawValue = getInvocationArgs(value);
+  const args = methodArguments(value);
+  const rawValue = args && Object.prototype.hasOwnProperty.call(args, 'searchObject')
+    ? args.searchObject : getInvocationArgs(value);
   return isRecord(rawValue) ? clonePlainRecord(rawValue) : {};
 }
 

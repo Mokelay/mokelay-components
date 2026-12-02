@@ -171,6 +171,7 @@ export function serializeMActionToolbarProps(props: Partial<MActionToolbarProps>
 </script>
 
 <script setup lang="ts">
+import { methodArguments } from '@/runtime/methodArguments';
 import { computed, inject, ref } from 'vue';
 import MButton from '@/blocks/MButton.vue';
 import {
@@ -222,8 +223,8 @@ function flattenButtons(buttons: ToolbarButton[]): ToolbarButton[] {
   ]);
 }
 
-function getButton(buttonId: string) {
-  return buttonMap.value.get(buttonId);
+function getButton(value: unknown) {
+  return buttonMap.value.get(readButtonId(value));
 }
 
 function readInvocationInputs(value: unknown) {
@@ -234,7 +235,7 @@ function readInvocationInputs(value: unknown) {
 function readButtonId(value: unknown) {
   if (typeof value === 'string') return value.trim();
   const inputs = readInvocationInputs(value);
-  const args = isRecord(inputs.args) ? inputs.args : {};
+  const args = methodArguments(value) ?? (isRecord(value) ? value : {});
   return stringValue(inputs.buttonId ?? inputs.actionId ?? inputs.id ?? args.buttonId ?? args.actionId ?? args.id);
 }
 
@@ -256,17 +257,25 @@ function isButtonDisabled(button: ToolbarButton) {
   return disabled || isButtonLoading(button);
 }
 
-function setLoading(buttonId: string, loading: boolean) {
+function setLoading(value: unknown, loading?: boolean) {
+  const buttonId = readButtonId(value);
+  if (!buttonId) return;
+  const args = methodArguments(value);
+  if (args) loading = args.loading === true;
   loadingState.value = {
     ...loadingState.value,
-    [buttonId]: loading
+    [buttonId]: loading === true
   };
 }
 
-function setDisabled(buttonId: string, disabled: boolean) {
+function setDisabled(value: unknown, disabled?: boolean) {
+  const buttonId = readButtonId(value);
+  if (!buttonId) return;
+  const args = methodArguments(value);
+  if (args) disabled = args.disabled === true;
   disabledState.value = {
     ...disabledState.value,
-    [buttonId]: disabled
+    [buttonId]: disabled === true
   };
 }
 

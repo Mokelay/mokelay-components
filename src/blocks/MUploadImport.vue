@@ -179,6 +179,7 @@ function getUploadImportDataFields(): BlockDataField[] {
 </script>
 
 <script setup lang="ts">
+import { methodArgument } from '@/runtime/methodArguments';
 import { computed, inject, reactive, ref, shallowRef, watch } from 'vue';
 import PageDslBlock from '@/blocks/PageDslBlock.vue';
 import type { PageDslCallbacks } from '@/blocks/pageDslRuntime';
@@ -416,7 +417,9 @@ function handleDrop(event: DragEvent) {
   void addFiles(Array.from(event.dataTransfer?.files ?? []));
 }
 
-function removeFile(fileId: string) {
+function removeFile(value: unknown) {
+  const fileId = methodArgument(value, 'fileId');
+  if (typeof fileId !== 'string') return;
   const nextRawFiles = new Map(rawFiles.value);
   nextRawFiles.delete(fileId);
   rawFiles.value = nextRawFiles;
@@ -434,8 +437,9 @@ function clear() {
   emitStateChange({ value: [], result: undefined });
 }
 
-function setValue(files: MUploadImportUploadedFile[]) {
-  state.files = createRuntimeFiles(files);
+function setValue(value: unknown) {
+  const files = methodArgument(value, 'files');
+  state.files = createRuntimeFiles(Array.isArray(files) ? files : []);
   rawFiles.value = new Map();
   emitStateChange({ value: stripRuntimeFiles() });
 }

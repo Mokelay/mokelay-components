@@ -133,6 +133,7 @@ function getActionCardListDataFields(): BlockDataField[] {
 </script>
 
 <script setup lang="ts">
+import { methodArgument } from '@/runtime/methodArguments';
 import { computed, inject, ref, watch } from 'vue';
 import PageDslBlock from '@/blocks/PageDslBlock.vue';
 import type { PageDslCallbacks } from '@/blocks/pageDslRuntime';
@@ -298,13 +299,13 @@ function getData() {
 }
 
 function setItems(items: unknown) {
-  runtimeItems.value = normalizeRuntimeItems(items);
+  runtimeItems.value = normalizeRuntimeItems(methodArgument(items, 'items'));
   emitStateChange();
   return getData();
 }
 
 function setActive(key: unknown) {
-  runtimeActiveKey.value = normalizeActiveKey(key);
+  runtimeActiveKey.value = normalizeActiveKey(methodArgument(key, 'key'));
   emitStateChange();
   return getData();
 }

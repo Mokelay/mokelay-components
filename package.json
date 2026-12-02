@@ -78,7 +78,7 @@
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "build": "vite build && vue-tsc -p tsconfig.build.json && node scripts/fix-declarations.mjs",
+    "build": "node scripts/action-metadata.mjs && vite build && vue-tsc -p tsconfig.build.json && node scripts/fix-declarations.mjs",
     "pack:check": "npm run build && npm pack --dry-run",
     "release:minor": "npm run pack:check && npm publish --access public",
     "publish:npm": "npm version patch --no-git-tag-version && npm run pack:check && npm publish --access public"

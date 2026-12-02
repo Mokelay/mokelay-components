@@ -197,3 +197,39 @@ it('localizes required labels and validation without a presentation mode', async
     expect(wrapper.find('header, h1').exists()).toBe(false);
   } finally { wrapper.unmount(); i18n.setLocale(locale); }
 });
+
+it('lets a field-editor slot edit raw values without defaults, template evaluation or initialization writes', async () => {
+  const fields: Record<string, { value: unknown; updateValue: (value: unknown) => void; ready: () => void }> = {};
+  const raw = { template: '{{event.value}}', processors: [{ processor: 'trim' }] };
+  const wrapper = mount(MForm, {
+    props: { edit: false, values: { raw, zero: 0, flag: false, nil: null }, items: ['raw', 'zero', 'flag', 'nil', 'missing'].map(variableName => ({
+      variableName, labelName: variableName, layout: 'Vertical' as const, editor: { id: variableName, type: 'UnregisteredIDEEditor', data: { value: 'display default' } }
+    })) },
+    slots: { 'field-editor': ({ item, value, updateValue, ready }) => {
+      fields[item.variableName] = { value, updateValue, ready };
+      return h('span', item.variableName);
+    } }
+  });
+  try {
+    await flushPromises();
+    Object.values(fields).forEach(field => field.ready());
+    await flushPromises();
+    expect(fields.raw.value).toEqual(raw);
+    expect(fields.missing.value).toBeUndefined();
+    expect(fields.nil.value).toBeNull();
+    expect(fields.flag.value).toBe(false);
+    expect(fields.zero.value).toBe(0);
+    expect(wrapper.emitted('change')).toBeUndefined();
+    fields.raw.updateValue({ template: '{{event.other}}', processors: raw.processors });
+    await flushPromises();
+    expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({ changedFields: ['raw'], source: 'user', values: { zero: 0, flag: false, nil: null } });
+    fields.zero.updateValue(undefined);
+    await flushPromises();
+    const latest = wrapper.emitted('change')?.at(-1)?.[0] as { changedFields: string[]; values: Record<string, unknown> };
+    expect(latest.changedFields).toEqual(['zero']);
+    expect(latest.values).not.toHaveProperty('zero');
+    await wrapper.setProps({ values: { raw, flag: true } });
+    expect(wrapper.emitted('change')).toHaveLength(2);
+    expect(await wrapper.vm.getData()).toEqual({ raw, flag: true });
+  } finally { wrapper.unmount(); }
+});

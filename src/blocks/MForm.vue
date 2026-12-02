@@ -44,6 +44,16 @@ const emit = defineEmits<{
   (event: 'submit', payload: { values: Record<string, unknown>; valid: boolean; errors: unknown[] }): void;
 }>();
 
+const slots = defineSlots<{
+  items?: (props: { items: MFormItemData[]; edit: boolean }) => unknown;
+  actions?: (props: { actionBar: ReturnType<typeof normalizeMFormActionBar>; edit: boolean }) => unknown;
+  'field-editor'?: (props: {
+    item: MFormItemData;
+    value: unknown;
+    updateValue: (value: unknown) => void;
+    ready: () => void;
+  }) => unknown;
+}>();
 const { t, localeValue } = useI18n();
 const pageLocaleConfig = inject(PageLocaleConfigKey, computed(() => normalizePageLocaleConfig(undefined)));
 const status = ref({ disabled: false, loading: false, showHints: true, errors: [] as { field?: string; message: string }[] });
@@ -114,7 +124,7 @@ async function applyFormProcessors(values: Record<string, unknown>, processors?:
 }
 
 function syncRuntimeValuesFromProps() {
-  const itemDefaults = Object.fromEntries(previewItems.value.map(item => [item.variableName, item.editor?.data.value ?? '']));
+  const itemDefaults = slots['field-editor'] ? {} : Object.fromEntries(previewItems.value.map(item => [item.variableName, item.editor?.data.value ?? '']));
   const values = { ...itemDefaults, ...formDefaultValues.value, ...formValues.value };
   setRuntimeValues(values);
   initialRuntimeValues.value = cloneRecord(values);
@@ -214,7 +224,7 @@ function getPreviewFormItemEditor(item: MFormItemData) {
 }
 
 async function readCurrentFormValues() {
-  if (isReadingRuntimeData) return cloneRecord(runtimeValues.value);
+  if (isReadingRuntimeData || slots['field-editor']) return cloneRecord(runtimeValues.value);
   isReadingRuntimeData = true;
   try {
     await nextTick();
@@ -368,8 +378,12 @@ const showFieldHints = computed(() => !props.edit && status.value.showHints);
             <template v-if="!edit" #label="{ text }">
               <label :for="item.editor?.id">{{ text }}<span v-if="isFormItemRequired(item)" class="ce-form-tool__required"> *</span></label>
             </template>
-            <template v-if="!edit && item.rules?.readOnly" #control>
-              <output :id="item.editor?.id">{{ runtimeValues[item.variableName] ?? item.editor?.data.value }}</output>
+            <template v-if="$slots['field-editor'] || (!edit && item.rules?.readOnly)" #control>
+              <slot name="field-editor" :item="item" :value="runtimeValues[item.variableName]"
+                :updateValue="(value: unknown) => updateFormValues({ [item.variableName]: value }, false, 'user')"
+                :ready="() => fieldReady(item.variableName)">
+                <output :id="item.editor?.id">{{ runtimeValues[item.variableName] ?? item.editor?.data.value }}</output>
+              </slot>
             </template>
             <template #help>
               <small v-if="showFieldHints && item.rules?.hint" class="ce-form-tool__hint mk-form-help">{{ item.rules.hint }}</small>

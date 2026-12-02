@@ -43,3 +43,11 @@ npm run publish:npm   # 后续 patch 发布会先自动增加版本号
 ```
 
 先发布组件包，再在 `mokelay-editor` 中升级固定版本依赖。
+
+### Action Input 元数据
+
+`mokelay-components/actions` 导出 `actionDefinitions`、`getActionDefinition` 和 `ActionInputDefinition`。唯一来源是 `src/actions/{executors,controllers}.ts` 中的 `@clientActionDoc`；每个 Input 字段必须声明 `key`、`displayName`、`description`、`type` 和 `editor: { type, data }`。创建默认配置放在同一文档的 `defaultConfig`。`npm run build` 使用共享解析器校验并生成 `metadata.generated.ts`；服务端文档同步使用相同解析、校验逻辑。不要手改生成文件。
+
+Editor 名称由 IDE 的 `src/actions/editorRegistry.ts` 解析；本包只导出数据，不导入编辑态组件。模板和 Processor 继续使用 `{ template, processors }`，页面 DSL 的 `inputs` 结构不变。
+
+`MForm` 提供可选 `field-editor` 插槽，参数为 `{ item, value, updateValue, ready }`。`value` 是未经求值的原始字段值；字段就绪后调用 `ready()`，用户修改后调用 `updateValue(value)`（`undefined` 表示移除字段）。使用该插槽时，不自动补写 item 编辑器的默认值，不从运行时组件取值；程序回填仍不产生用户 `change` 事件。
